@@ -255,8 +255,10 @@ const App = () => {
               cls =
                 'border-[#ff4500] bg-[#ff4500] text-white shadow-[0_3px_12px_rgba(255,69,0,0.35)]';
             } else if (isChosen) {
+              // Outline only. A filled red block competed with the orange answer band for the eye,
+              // and the wrong pick does not need to shout — the label already says whose it was.
               cls =
-                'border-red-400 bg-red-50 text-red-900 dark:border-red-500/60 dark:bg-red-950/50 dark:text-red-200';
+                'border-red-400 text-red-700 dark:border-red-500/70 dark:text-red-300';
             } else if (dimmed) {
               cls =
                 'border-gray-200 bg-white text-gray-300 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-600';
@@ -288,6 +290,12 @@ const App = () => {
           })}
         </div>
       </section>
+
+      {!revealed && (
+        <p className="mt-1 text-center text-[11px] leading-relaxed text-gray-400 dark:text-gray-500">
+          Everyone plays the same number. New comment every day at 00:00 UTC.
+        </p>
+      )}
 
       {revealed && (
         <section className="flex flex-col gap-3">
