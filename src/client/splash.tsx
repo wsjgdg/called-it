@@ -1,56 +1,56 @@
 import './index.css';
 
-import { navigateTo, requestExpandedMode } from '@devvit/web/client';
+import { requestExpandedMode } from '@devvit/web/client';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
+/** Reddit's vote arrow, the same mark the game uses. */
+const Arrow = ({ className }: { className?: string }) => (
+  <svg
+    viewBox="0 0 20 20"
+    className={className}
+    aria-hidden="true"
+    fill="currentColor"
+  >
+    <path d="M10 2.6 2.4 10.4h4.2v7h6.8v-7h4.2z" />
+  </svg>
+);
+
+/**
+ * The inline view — what a reader sees in the feed before they have committed to anything.
+ *
+ * It is deliberately short: the Snoo is small, there are no footer links, and the button sits high
+ * enough to clear the fold in a feed-sized iframe. The only job here is to earn the tap.
+ */
 export const Splash = () => {
   return (
-    <div className="flex relative flex-col justify-center items-center min-h-screen gap-4 bg-white dark:bg-gray-900">
-      <img
-        className="object-contain w-1/2 max-w-[250px] mx-auto"
-        src="/snoo.png"
-        alt="Snoo"
-      />
-      <div className="flex flex-col items-center gap-2">
-        <h1 className="text-2xl font-bold text-center text-gray-900 dark:text-white">
+    <div className="relative flex min-h-screen flex-col items-center justify-center gap-3 bg-white px-5 py-5 text-center dark:bg-gray-950">
+      <img className="h-24 w-auto object-contain" src="/snoo.png" alt="" />
+
+      <div className="flex items-center gap-2">
+        <span className="grid size-6 place-items-center rounded-md bg-[#ff4500] text-white">
+          <Arrow className="size-3.5" />
+        </span>
+        <h1 className="text-[22px] font-extrabold tracking-tight text-gray-900 dark:text-white">
           Called It
         </h1>
-        <p className="max-w-[300px] text-base text-center text-gray-600 dark:text-gray-300">
-          One real comment a day. Call how many upvotes it got — no writing, no luck, just your read
-          on the room.
-        </p>
       </div>
-      <div className="flex items-center justify-center mt-5">
-        <button
-          className="flex items-center justify-center bg-[#d93900] dark:bg-orange-600 text-white w-auto h-10 rounded-full cursor-pointer transition-colors px-4 hover:bg-[#c23300] dark:hover:bg-orange-700"
-          onClick={(e) => requestExpandedMode(e.nativeEvent, 'game')}
-        >
-          Play today’s comment
-        </button>
-      </div>
-      <footer className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-3 text-[0.8em] text-gray-600 dark:text-gray-400">
-        <button
-          className="cursor-pointer hover:text-gray-900 dark:hover:text-white transition-colors"
-          onClick={() => navigateTo('https://developers.reddit.com/docs')}
-        >
-          Docs
-        </button>
-        <span className="text-gray-300 dark:text-gray-600">|</span>
-        <button
-          className="cursor-pointer hover:text-gray-900 dark:hover:text-white transition-colors"
-          onClick={() => navigateTo('https://www.reddit.com/r/Devvit')}
-        >
-          r/Devvit
-        </button>
-        <span className="text-gray-300 dark:text-gray-600">|</span>
-        <button
-          className="cursor-pointer hover:text-gray-900 dark:hover:text-white transition-colors"
-          onClick={() => navigateTo('https://discord.com/invite/R7yu2wh9Qz')}
-        >
-          Discord
-        </button>
-      </footer>
+
+      <p className="max-w-[300px] text-[13px] leading-relaxed text-gray-600 dark:text-gray-300">
+        One real comment a day. Call how many upvotes it got — no writing, no
+        luck, just your read on the room.
+      </p>
+
+      <button
+        className="mt-1 h-10 cursor-pointer rounded-full bg-[#ff4500] px-5 text-[14px] font-bold text-white transition-colors hover:bg-[#d93900] active:scale-[0.98]"
+        onClick={(e) => requestExpandedMode(e.nativeEvent, 'game')}
+      >
+        Play today’s comment
+      </button>
+
+      <p className="text-[11px] text-gray-400 dark:text-gray-500">
+        New comment every day at 00:00 UTC
+      </p>
     </div>
   );
 };
