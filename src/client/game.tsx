@@ -65,8 +65,20 @@ const useCountUp = (
   return active && target !== null ? value : 0;
 };
 
-const Shell = ({ children }: { children: ReactNode }) => (
-  <main className="mx-auto flex min-h-screen w-full max-w-[560px] flex-col gap-4 bg-white px-4 pt-5 pb-8 text-gray-900 dark:bg-gray-950 dark:text-gray-100">
+const Shell = ({
+  children,
+  centered = false,
+}: {
+  children: ReactNode;
+  centered?: boolean;
+}) => (
+  <main
+    className={`mx-auto flex min-h-screen w-full max-w-[560px] flex-col gap-4 bg-white px-4 pt-5 pb-8 text-gray-900 dark:bg-gray-950 dark:text-gray-100 ${
+      // Before a guess the game is short; centering it keeps a tall expanded view from looking like
+      // a page that failed to load. Once the reveal lands the column fills the frame on its own.
+      centered ? 'justify-center' : ''
+    }`}
+  >
     {children}
   </main>
 );
@@ -174,7 +186,7 @@ const App = () => {
   ].join('\n');
 
   return (
-    <Shell>
+    <Shell centered={!revealed}>
       <header className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
           <span className="grid size-9 place-items-center rounded-xl bg-[#ff4500] text-white shadow-sm">
@@ -332,7 +344,10 @@ const App = () => {
             </p>
           </div>
 
-          {totalGuesses > 0 && (
+          {/* A distribution of one is not a crowd: it renders as a lone 100% bar next to a 0% bar
+              and reads as if everyone got it wrong. Below a handful of players the honest thing is
+              to say the crowd has not formed yet. */}
+          {totalGuesses >= 3 ? (
             <div className="flex flex-col gap-1.5">
               <p className="text-[11px] font-semibold tracking-wide text-gray-500 uppercase dark:text-gray-400">
                 Today’s calls · {totalGuesses}
@@ -374,6 +389,10 @@ const App = () => {
                 );
               })}
             </div>
+          ) : (
+            <p className="rounded-xl border border-dashed border-gray-200 px-3 py-2.5 text-center text-[11px] text-gray-500 dark:border-gray-800 dark:text-gray-400">
+              The crowd’s calls appear here once a few more people play today.
+            </p>
           )}
 
           <button
