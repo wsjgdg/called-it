@@ -1,0 +1,64 @@
+@import 'tailwindcss';
+
+/* Tokens live here rather than in a Tailwind `@theme` block so the keyframes below can use them too. */
+:root {
+  --rd-orange: #ff4500;
+  --rd-orange-deep: #d93900;
+}
+
+/* The reveal is the whole game: one number arriving. Three small animations carry it — the result
+   card lifting in, the score popping, and the distribution bars growing from the left. */
+@keyframes reveal-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.88);
+  }
+  60% {
+    transform: scale(1.03);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes bar-grow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.reveal-up {
+  animation: reveal-up 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.pop {
+  animation: pop 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.bar-grow {
+  transform-origin: left center;
+  animation: bar-grow 0.65s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal-up,
+  .pop,
+  .bar-grow {
+    animation: none;
+  }
+}
