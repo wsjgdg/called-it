@@ -6,7 +6,7 @@ A daily guessing game that runs as a Reddit app. Every day it picks one real, un
 from a real thread, hides the score, and asks you to place it in one of four upvote bands. Pick,
 see the number, see how the rest of the community called it.
 
-→ Play it: [r/precedent_daily_dev](https://www.reddit.com/r/precedent_daily_dev/comments/1ydbq7i/called_it_how_many_upvotes_did_this_comment_get/)
+→ Play it: [r/precedent_daily_dev](https://www.reddit.com/r/precedent_daily_dev/comments/1ydbq7i/called_it_how_many_upvotes_did_this_comment_get/)  ·  [27-second demo](https://youtu.be/-njYLGmuDDE)
 
 ---
 
