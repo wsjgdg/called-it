@@ -106,6 +106,9 @@ const App = () => {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [posting, setPosting] = useState(false);
+  const [postedNow, setPostedNow] = useState(false);
+  const [shareError, setShareError] = useState<string | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -157,6 +160,34 @@ const App = () => {
     data.correctIndex !== null &&
     data.actualScore !== null;
   const shownScore = useCountUp(data?.actualScore ?? null, revealed);
+  const posted = postedNow || data?.shared === true;
+
+  /**
+   * Post the result. A failure here is not a reason to replace the whole game with an error
+   * screen — the player has already guessed and the score is on screen — so it lands as one line
+   * under the buttons.
+   */
+  const postResult = useCallback(async () => {
+    if (posting || posted) return;
+    setPosting(true);
+    setShareError(null);
+    try {
+      const res = await fetch('/api/share', { method: 'POST' });
+      if (!res.ok) {
+        const body = (await res.json().catch(() => null)) as {
+          message?: string;
+        } | null;
+        throw new Error(body?.message || 'Could not post your result');
+      }
+      setPostedNow(true);
+    } catch (e) {
+      setShareError(
+        e instanceof Error ? e.message : 'Could not post your result'
+      );
+    } finally {
+      setPosting(false);
+    }
+  }, [posting, posted]);
 
   if (error) {
     return (
@@ -395,20 +426,41 @@ const App = () => {
             </p>
           )}
 
-          <button
-            className="cursor-pointer rounded-xl bg-[#ff4500] px-4 py-3 text-sm font-bold text-white transition-colors hover:bg-[#d93900] active:scale-[0.99]"
-            onClick={() => {
-              void navigator.clipboard?.writeText(share).then(
-                () => {
-                  setCopied(true);
-                  setTimeout(() => setCopied(false), 1800);
-                },
-                () => setCopied(false)
-              );
-            }}
-          >
-            {copied ? 'Copied — paste it in the comments' : 'Copy my result'}
-          </button>
+          {/* Posting the result is the point: a daily game lives in its comment section, and a
+              clipboard copy asks the player to do the work Reddit is already good at. Copy stays
+              as the fallback for anyone who does not want to comment. */}
+          <div className="flex gap-2">
+            <button
+              className="flex-1 cursor-pointer rounded-xl bg-[#ff4500] px-4 py-3 text-sm font-bold text-white transition-colors hover:bg-[#d93900] active:scale-[0.99] disabled:opacity-70"
+              disabled={posting || posted}
+              onClick={() => void postResult()}
+            >
+              {posted
+                ? 'Posted as a comment'
+                : posting
+                  ? 'Posting…'
+                  : 'Post my result'}
+            </button>
+            <button
+              className="cursor-pointer rounded-xl border border-gray-300 px-4 py-3 text-sm font-semibold text-gray-700 transition-colors hover:border-gray-500 active:scale-[0.99] dark:border-gray-700 dark:text-gray-200 dark:hover:border-gray-500"
+              onClick={() => {
+                void navigator.clipboard?.writeText(share).then(
+                  () => {
+                    setCopied(true);
+                    setTimeout(() => setCopied(false), 1800);
+                  },
+                  () => setCopied(false)
+                );
+              }}
+            >
+              {copied ? 'Copied' : 'Copy'}
+            </button>
+          </div>
+          {shareError && (
+            <p className="text-center text-[11px] text-red-600 dark:text-red-400">
+              {shareError}
+            </p>
+          )}
           <p className="text-center text-[11px] text-gray-400 dark:text-gray-500">
             New comment every day at 00:00 UTC
           </p>

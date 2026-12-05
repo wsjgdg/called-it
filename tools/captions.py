@@ -23,11 +23,14 @@ SCRIPT = "C:/Users/sibop/Desktop/self-earn-test/reddit/video/captions.filter"
 FONT = "C:/Windows/Fonts/segoeuib.ttf"
 
 CAPTIONS = [
-    (0.2, 4.6, "One real comment a day."),
-    (5.0, 7.8, "Tap in. No score, no thread context."),
-    (8.2, 13.8, "Read it. Where does it land?"),
-    (15.0, 19.8, "Call the band."),
-    (20.6, 26.8, "Frozen at midnight — same number for everyone."),
+    # Timings come from ffmpeg scene detection on the raw capture, not from the recorder's sleeps:
+    # modal opens 5.1s, band hover 13.6s, band click 16.0s, post click 23.2s.
+    (0.2, 4.7, "One real comment a day, from a real thread."),
+    (6.0, 9.6, "No title, no author, no score. Just the comment."),
+    (10.0, 15.7, "Pick the band you think it landed in."),
+    (16.4, 20.4, "Frozen at midnight — everyone plays the same number."),
+    (20.8, 23.1, "Then post your result into the thread."),
+    (23.5, 25.4, "The comments are the second half of the game."),
 ]
 
 

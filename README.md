@@ -6,7 +6,7 @@ A daily guessing game that runs as a Reddit app. Every day it picks one real, un
 from a real thread, hides the score, and asks you to place it in one of four upvote bands. Pick,
 see the number, see how the rest of the community called it.
 
-→ Play it: [r/precedent_daily_dev](https://www.reddit.com/r/precedent_daily_dev/comments/1ydbq7i/called_it_how_many_upvotes_did_this_comment_get/)  ·  [27-second demo](https://youtu.be/-njYLGmuDDE)
+→ Play it: [r/precedent_daily_dev](https://www.reddit.com/r/precedent_daily_dev/comments/1ydbq7i/called_it_how_many_upvotes_did_this_comment_get/)  ·  [25-second demo](https://youtu.be/s4D4202vguw)
 
 ---
 
@@ -17,7 +17,8 @@ see the number, see how the rest of the community called it.
 2. Four bands: e.g. `310 – 590`, `590 – 1.1k`, `1.1k – 2.1k`, `2.1k+`.
 3. You pick. The score counts up to the real value, the band lights up, and a distribution shows
    what everyone else picked.
-4. Copy a spoiler-free result, keep the streak, come back tomorrow.
+4. **Post your result into the thread** — the score spoiler-wrapped, as yourself — or copy
+   it if you would rather not comment. Then keep the streak and come back tomorrow.
 
 No writing, no typing, no luck — you are reading a room, and the room already voted.
 
@@ -43,16 +44,20 @@ dislike by refreshing.
 | Platform | Devvit (Reddit Developer Platform) |
 | Client | React 19 + Tailwind 4, built by Vite into `dist/client` |
 | Server | Hono on `@devvit/web/server`, bundled to `dist/server/index.cjs` |
-| Storage | Devvit Redis (`daily:v2:<date>`, `guesses:<date>`, `dist:<date>`, `streak:<user>`) |
+| Storage | Devvit Redis (`daily:v2:<date>`, `guesses:<date>`, `dist:<date>`, `streak:<user>`, `shared:<date>`) |
 | Source | `reddit.getHotPosts` + `reddit.getComments` from the platform's own client |
+| Schedule | Devvit Scheduler, `daily-post` at `0 0 * * *` (UTC) |
 
 ```
 post (custom post, splash → expanded game)
         │
         ├── GET  /api/daily   → today's puzzle + your state
-        └── POST /api/guess   → records one pick, returns the answer
+        ├── POST /api/guess   → records one pick, returns the answer
+        └── POST /api/share   → posts the result as a comment, as the player
                     │
                     └── redis: puzzle snapshot · per-user guess · distribution · streak
+
+scheduler (0 0 * * *) ──► /internal/jobs/daily-post ──► a new post every midnight UTC
 ```
 
 `src/shared/api.ts` is the contract between the two halves, and it is written so that *"did we leak
@@ -74,6 +79,15 @@ the answer out of the network tab, because the answer is not in the payload.
   twice, which is what makes a double-click or a reload harmless.
 - **A streak only survives if the previous guess was literally yesterday.** Guessing after a gap
   starts again at 1 rather than silently continuing.
+- **A new post every midnight UTC.** A date-seeded puzzle that only changes *inside* one post
+  is invisible: the community feed looks static even though the content is new. The cron is
+  armed from the install trigger and only re-armed on upgrade (`scheduler.listJobs()` first),
+  because an upgrade that creates another post is how you end up with two of everything.
+- **The result is posted as the player, not as the app.** `permissions.reddit` uses
+  `scope: "user"` plus `asUser: ["SUBMIT_COMMENT"]`, so the thread fills with people rather
+  than one bot talking to itself. The score is spoiler-wrapped (`>!505 upvotes!<`) so the
+  thread stays readable for someone who has not played yet, and a second tap is a no-op
+  rather than a second comment.
 - **Four subreddits, tried in a seeded order.** Any one of them can be quiet, unavailable, or have
   nothing that passes the filters at 3 a.m.; the walk keeps the day's puzzle from depending on a
   single request succeeding.

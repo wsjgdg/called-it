@@ -29,7 +29,23 @@
     ]
   },
   "triggers": {
-    "onAppInstall": "/internal/triggers/on-app-install"
+    "onAppInstall": "/internal/triggers/on-app-install",
+    "onAppUpgrade": "/internal/triggers/on-app-upgrade"
+  },
+  "permissions": {
+    "reddit": {
+      "enable": true,
+      "scope": "user",
+      "asUser": ["SUBMIT_COMMENT"]
+    }
+  },
+  "scheduler": {
+    "tasks": {
+      "daily-post": "/internal/jobs/daily-post"
+    }
+  },
+  "marketingAssets": {
+    "icon": "public/icon.png"
   },
   "scripts": {
     "dev": "vite build --watch",

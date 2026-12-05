@@ -31,10 +31,11 @@ async function readState(
   daily: Stored,
   user: string
 ): Promise<DailyState> {
-  const [guess, streak, dist] = await Promise.all([
+  const [guess, streak, dist, shared] = await Promise.all([
     redis.hGet(`guesses:${date}`, user),
     redis.get(`streak:${user}`),
     redis.hGetAll(`dist:${date}`),
+    redis.hGet(`shared:${date}`, user),
   ]);
 
   const guessed = guess !== undefined && guess !== null;
@@ -59,6 +60,7 @@ async function readState(
     correctIndex: guessed ? daily.correctIndex : null,
     actualScore: guessed ? daily.score : null,
     distribution: guessed ? counts : null,
+    shared: shared !== undefined && shared !== null,
   };
 }
 

@@ -34,6 +34,8 @@ export type DailyState = {
   actualScore: number | null;
   /** Guesses per band, today, everyone. Only after the player has guessed. */
   distribution: number[] | null;
+  /** Whether this player has already posted their result as a comment. */
+  shared: boolean;
 };
 
 export type GuessRequest = {
