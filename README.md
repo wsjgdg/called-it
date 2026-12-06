@@ -6,7 +6,7 @@ A daily guessing game that runs as a Reddit app. Every day it picks one real, un
 from a real thread, hides the score, and asks you to place it in one of four upvote bands. Pick,
 see the number, see how the rest of the community called it.
 
-→ Play it: [r/precedent_daily_dev](https://www.reddit.com/r/precedent_daily_dev/comments/1ydbq7i/called_it_how_many_upvotes_did_this_comment_get/)  ·  [25-second demo](https://youtu.be/s4D4202vguw)
+→ Play it: [r/precedent_daily_dev](https://www.reddit.com/r/precedent_daily_dev/comments/1ydbq7i/called_it_how_many_upvotes_did_this_comment_get/) · [25-second demo](https://youtu.be/s4D4202vguw)
 
 ---
 
@@ -34,19 +34,19 @@ number. Everyone plays the same number, all day, in every timezone.
 
 **The puzzle is seeded by the date.** `hash32("2026-12-05")` drives both which comment is chosen and
 which of the four bands holds the answer. Two first-requests arriving at the same millisecond
-therefore build the *same* puzzle, so the race needs no lock — and nobody can reroll a puzzle they
+therefore build the _same_ puzzle, so the race needs no lock — and nobody can reroll a puzzle they
 dislike by refreshing.
 
 ## How it is built
 
-| Layer | Choice |
-| --- | --- |
-| Platform | Devvit (Reddit Developer Platform) |
-| Client | React 19 + Tailwind 4, built by Vite into `dist/client` |
-| Server | Hono on `@devvit/web/server`, bundled to `dist/server/index.cjs` |
-| Storage | Devvit Redis (`daily:v2:<date>`, `guesses:<date>`, `dist:<date>`, `streak:<user>`, `shared:<date>`) |
-| Source | `reddit.getHotPosts` + `reddit.getComments` from the platform's own client |
-| Schedule | Devvit Scheduler, `daily-post` at `0 0 * * *` (UTC) |
+| Layer    | Choice                                                                                              |
+| -------- | --------------------------------------------------------------------------------------------------- |
+| Platform | Devvit (Reddit Developer Platform)                                                                  |
+| Client   | React 19 + Tailwind 4, built by Vite into `dist/client`                                             |
+| Server   | Hono on `@devvit/web/server`, bundled to `dist/server/index.cjs`                                    |
+| Storage  | Devvit Redis (`daily:v2:<date>`, `guesses:<date>`, `dist:<date>`, `streak:<user>`, `shared:<date>`) |
+| Source   | `reddit.getHotPosts` + `reddit.getComments` from the platform's own client                          |
+| Schedule | Devvit Scheduler, `daily-post` at `0 0 * * *` (UTC)                                                 |
 
 ```
 post (custom post, splash → expanded game)
@@ -60,14 +60,14 @@ post (custom post, splash → expanded game)
 scheduler (0 0 * * *) ──► /internal/jobs/daily-post ──► a new post every midnight UTC
 ```
 
-`src/shared/api.ts` is the contract between the two halves, and it is written so that *"did we leak
-the answer"* is a **type-level** question: `correctIndex` and `actualScore` are `number | null`, null
+`src/shared/api.ts` is the contract between the two halves, and it is written so that _"did we leak
+the answer"_ is a **type-level** question: `correctIndex` and `actualScore` are `number | null`, null
 on the first read, filled only once a guess is on record. A client that has not guessed cannot read
 the answer out of the network tab, because the answer is not in the payload.
 
 ## Design notes
 
-- **Bands are built around the answer, not around the number line.** Edge *i* sits at
+- **Bands are built around the answer, not around the number line.** Edge _i_ sits at
   `score × 1.9^(i − correctIndex − 0.5)`, which places the true score strictly inside band
   `correctIndex` for every possible index. The answer lands in a random band each day, so "always
   pick the third button" is not a strategy. Edges are rounded to two significant figures so the
@@ -79,7 +79,7 @@ the answer out of the network tab, because the answer is not in the payload.
   twice, which is what makes a double-click or a reload harmless.
 - **A streak only survives if the previous guess was literally yesterday.** Guessing after a gap
   starts again at 1 rather than silently continuing.
-- **A new post every midnight UTC.** A date-seeded puzzle that only changes *inside* one post
+- **A new post every midnight UTC.** A date-seeded puzzle that only changes _inside_ one post
   is invisible: the community feed looks static even though the content is new. The cron is
   armed from the install trigger and only re-armed on upgrade (`scheduler.listJobs()` first),
   because an upgrade that creates another post is how you end up with two of everything.
@@ -91,6 +91,11 @@ the answer out of the network tab, because the answer is not in the payload.
 - **Four subreddits, tried in a seeded order.** Any one of them can be quiet, unavailable, or have
   nothing that passes the filters at 3 a.m.; the walk keeps the day's puzzle from depending on a
   single request succeeding.
+- **A topic blocklist guards the pick.** Hot pages are unpredictable: the first day this shipped, the
+  date seed landed on an AskReddit thread about a mass shooter. Every candidate is now checked
+  against a word-boundary list covering death, violence, sex crime, and political flashpoints —
+  applied to the post title as well as the comment body, because the card prints the title. The
+  list is intentionally blunt: losing a good comment is cheaper than opening the game with a bad one.
 
 ## Run it
 

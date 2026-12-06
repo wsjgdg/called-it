@@ -15,12 +15,65 @@ import type { Band } from '../../shared/api';
 
 // Large, comment-heavy, and safe to read: every one of these is a default subreddit whose posts are
 // public and whose comment sections are the point.
+//
+// AskReddit is last on purpose, kept only as a fallback: its hot page skews to shock prompts, and
+// the first day this shipped it served a comment about a mass shooter. The blocklist below is the
+// real defence; the ordering just means AskReddit is the least likely source.
 const SUBS = [
-  'AskReddit',
   'CasualConversation',
   'NoStupidQuestions',
   'explainlikeimfive',
+  'AskReddit',
 ];
+
+/**
+ * Topics a daily puzzle must never open with: death, violence, sex crime, and the political
+ * flashpoints that turn a comment section into a fight. Applied to the post title as well as the
+ * comment body, because the game prints the thread title under the comment.
+ *
+ * Word boundaries matter — `shot` must not catch `screenshot`, `kill` must not catch `killer app`.
+ */
+const BLOCKED = new RegExp(
+  '\\b(' +
+    [
+      'kill(ed|ing|s|er|ers)?',
+      'murder(ed|ing|s|er|ers)?',
+      'shoot(ing|ings|er|ers|out)?',
+      'shot',
+      'guns?',
+      'suicide',
+      'rape[ds]?',
+      'rapist',
+      'dead',
+      'death',
+      'died',
+      'dies',
+      'dying',
+      'execut(ed|ion)',
+      'massacre',
+      'terroris(t|ts|m)',
+      'hostage',
+      'bomb(ing|ings|ed)?',
+      'genocide',
+      'nazi',
+      'hitler',
+      'trump',
+      'biden',
+      'abortion',
+      'election',
+      'immigrants?',
+      'racis(t|ts|m)',
+      'tortur(e|ed|es)',
+      'overdos(e|ed|es)',
+      'funeral',
+      'cancer',
+      'chemo',
+      'assault(ed)?',
+      'abuse[ds]?',
+    ].join('|') +
+    ')\\b',
+  'i'
+);
 
 /** Each band is this much wider than the one before it. 1.9 keeps neighbouring bands visually
  *  distinct while never producing a range so wide that the answer is a coin flip. */
@@ -129,8 +182,11 @@ async function buildFrom(
   const postList = [];
   for await (const p of posts) postList.push(p);
 
-  const post = postList.find((p) => p.numberOfComments >= 20) ?? postList[0];
-  if (!post) throw new Error(`no posts returned`);
+  // Skip NSFW posts and anything whose title announces a blocked topic: the title is printed in the
+  // card, so a clean comment under a grim headline still reads badly.
+  const clean = postList.filter((p) => !p.nsfw && !BLOCKED.test(p.title));
+  const post = clean.find((p) => p.numberOfComments >= 20) ?? clean[0];
+  if (!post) throw new Error(`no clean posts on ${subredditName}`);
 
   const comments = await reddit.getComments({
     postId: post.id,
@@ -151,6 +207,7 @@ async function buildFrom(
       continue;
     if (body.length < MIN_BODY) continue;
     if (c.score < MIN_SCORE) continue;
+    if (BLOCKED.test(body)) continue;
     pool.push({
       body,
       score: c.score,
@@ -209,10 +266,10 @@ async function buildDaily(date: string): Promise<Stored> {
 }
 
 export async function getOrCreateDaily(date: string): Promise<Stored> {
-  // v2: the snapshot gained `author`. Bumping the key rather than reading defensively means today's
-  // already-frozen puzzle is rebuilt with a byline instead of the client rendering `u/undefined`
-  // for the rest of the day.
-  const key = `daily:v2:${date}`;
+  // v3: the pick gained a topic blocklist and dropped AskReddit, so every snapshot built before it
+  // is suspect. Bumping the key rebuilds today's puzzle instead of leaving a bad one frozen until
+  // midnight.
+  const key = `daily:v3:${date}`;
   const cached = await redis.get(key);
   if (cached) return JSON.parse(cached) as Stored;
 
